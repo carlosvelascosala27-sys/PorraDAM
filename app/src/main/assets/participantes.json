@@ -1,0 +1,12 @@
+[
+  { "id": 1, "alias": "Carlos.V", "iniciales": "CV", "puntos": 45, "color": "FFE57373" },
+  { "id": 2, "alias": "Anass.B", "iniciales": "AB", "puntos": 41, "color": "FF64B5F6" },
+  { "id": 3, "alias": "Javi_Turras", "iniciales": "JT", "puntos": 40, "color": "FFBA68C8" },
+  { "id": 4, "alias": "Cristian.H", "iniciales": "CH", "puntos": 38, "color": "FF2E7D32", "esYo": true },
+  { "id": 5, "alias": "Gonzalo.B", "iniciales": "GB", "puntos": 35, "color": "FFFFB74D" },
+  { "id": 6, "alias": "Hila_sanchez", "iniciales": "HS", "puntos": 33, "color": "FF9575CD" },
+  { "id": 7, "alias": "Javier.M", "iniciales": "JM", "puntos": 30, "color": "FF4DD0E1" },
+  { "id": 8, "alias": "Javier.F", "iniciales": "JF", "puntos": 27, "color": "FF81C784" },
+  { "id": 9, "alias": "Fran.P", "iniciales": "FP", "puntos": 26, "color": "FFF06292" },
+  { "id": 10, "alias": "Josep.M", "iniciales": "JM", "puntos": 19, "color": "FFFF8A65" }
+]

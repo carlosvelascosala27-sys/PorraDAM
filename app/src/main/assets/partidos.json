@@ -1,0 +1,37 @@
+[
+  {
+    "id": 1,
+    "local": { "nombre": "Atlético Madrid", "escudo": "escudo_atletico_madrid" },
+    "visitante": { "nombre": "Real Madrid", "escudo": "escudo_real_madrid" },
+    "resultado": { "local": 2, "visitante": 1 },
+    "pronostico": { "local": 2, "visitante": 1 }
+  },
+  {
+    "id": 2,
+    "local": { "nombre": "FC Barcelona", "escudo": "escudo_barcelona" },
+    "visitante": { "nombre": "Villarreal CF", "escudo": "escudo_villarreal" },
+    "resultado": { "local": 3, "visitante": 0 },
+    "pronostico": { "local": 2, "visitante": 0 }
+  },
+  {
+    "id": 3,
+    "local": { "nombre": "Sevilla FC", "escudo": "escudo_sevilla" },
+    "visitante": { "nombre": "Real Sociedad", "escudo": "escudo_real_sociedad" },
+    "resultado": { "local": 1, "visitante": 1 },
+    "pronostico": { "local": 1, "visitante": 0 }
+  },
+  {
+    "id": 4,
+    "local": { "nombre": "Real Betis", "escudo": "escudo_betis" },
+    "visitante": { "nombre": "Valencia CF", "escudo": "escudo_valencia" },
+    "resultado": { "local": 2, "visitante": 1 },
+    "pronostico": { "local": 1, "visitante": 1 }
+  },
+  {
+    "id": 5,
+    "local": { "nombre": "Athletic Club", "escudo": "escudo_athletic" },
+    "visitante": { "nombre": "Celta de Vigo", "escudo": "escudo_celta" },
+    "resultado": { "local": 1, "visitante": 0 },
+    "pronostico": { "local": 1, "visitante": 0 }
+  }
+]

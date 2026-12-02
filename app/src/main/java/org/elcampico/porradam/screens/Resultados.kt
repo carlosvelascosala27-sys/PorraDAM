@@ -3,6 +3,7 @@ package org.elcampico.porradam.screens
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -72,11 +73,46 @@ fun Resultados(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item { CabeceraResultados() }
-            // Una tarjeta por cada partido jugado
-            items(viewModel.partidosJugados(), key = { it.id }) { partido ->
+            // Botones del filtro
+            item {
+                FiltroResultados(
+                    seleccionado = viewModel.filtro,
+                    onElegir = { viewModel.cambiarFiltro(it) }
+                )
+            }
+            // Una tarjeta por cada partido que cumple el filtro
+            items(viewModel.partidosFiltrados(), key = { it.id }) { partido ->
                 ResultadoCard(partido)
             }
+            // Si el filtro no deja ningún partido, lo decimos
+            if (viewModel.partidosFiltrados().isEmpty()) {
+                item {
+                    Text("No hay partidos con este filtro", color = Color.White,
+                        modifier = Modifier.padding(8.dp))
+                }
+            }
             item { TotalJornada(viewModel.totalPuntos()) }
+        }
+    }
+}
+
+// Tres botones: Todos / Acertados / Fallados.
+// El elegido sale en blanco con letra negra; los demás, solo con borde blanco
+@Composable
+private fun FiltroResultados(seleccionado: String, onElegir: (String) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (opcion in listOf("Todos", "Acertados", "Fallados")) {
+            val elegido = opcion == seleccionado
+            Text(
+                opcion,
+                color = if (elegido) Color.Black else Color.White,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .background(if (elegido) Color.White else Color.Transparent, RoundedCornerShape(20.dp))
+                    .border(1.dp, Color.White, RoundedCornerShape(20.dp))
+                    .clickable { onElegir(opcion) }
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+            )
         }
     }
 }

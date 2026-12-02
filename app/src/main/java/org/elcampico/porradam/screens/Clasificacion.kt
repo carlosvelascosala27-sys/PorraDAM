@@ -17,17 +17,19 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -80,19 +82,50 @@ fun Clasificacion(
             contentPadding = PaddingValues(12.dp)
         ) {
             item { CabeceraClasificacion() }
+            item { Spacer(Modifier.height(8.dp)) }
+            // Buscador por nombre
+            item {
+                OutlinedTextField(
+                    value = viewModel.busqueda,
+                    onValueChange = { viewModel.cambiarBusqueda(it) },
+                    placeholder = { Text("Buscar participante") },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(24.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = Color.White,
+                        unfocusedContainerColor = Color.White
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
             item { Spacer(Modifier.height(12.dp)) }
             // Parte de arriba de la tabla blanca (esquinas de arriba redondeadas)
             item { TitulosTabla() }
 
-            // Una fila por cada participante del ViewModel.
-            // itemsIndexed nos da también la posición (0, 1, 2...)
-            itemsIndexed(viewModel.participantes, key = { _, p -> p.id }) { indice, participante ->
+            // Una fila por cada participante que cumple la búsqueda
+            items(viewModel.participantesFiltrados(), key = { it.id }) { participante ->
                 FilaClasificacion(
-                    posicion = indice + 1,
+                    // La posición es la real, aunque estés buscando
+                    posicion = viewModel.posicionDe(participante),
                     participante = participante,
                     onEditar = { editando = participante },
                     onBorrar = { viewModel.borrarParticipante(participante.id) }
                 )
+            }
+
+            // Si nadie coincide con la búsqueda, lo decimos dentro de la tabla
+            if (viewModel.participantesFiltrados().isEmpty()) {
+                item {
+                    Text(
+                        "Nadie se llama así",
+                        color = Color.Gray,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color.White)
+                            .padding(16.dp)
+                    )
+                }
             }
 
             // Parte de abajo de la tabla blanca (esquinas de abajo redondeadas)

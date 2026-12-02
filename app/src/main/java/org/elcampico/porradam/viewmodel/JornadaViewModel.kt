@@ -1,7 +1,10 @@
 package org.elcampico.porradam.viewmodel
 
 import android.app.Application
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import org.elcampico.porradam.data.CargadorDatos
 import org.elcampico.porradam.data.model.Marcador
@@ -15,9 +18,29 @@ class JornadaViewModel(app: Application) : AndroidViewModel(app) {
     // Lista "observable": cuando cambia, la pantalla se vuelve a pintar sola
     val partidos = mutableStateListOf<Partido>()
 
+    // FILTRO de Resultados: "Todos", "Acertados" o "Fallados".
+    // Es un mutableStateOf: cuando cambia, la pantalla se repinta
+    var filtro by mutableStateOf("Todos")
+        private set   // solo el ViewModel puede cambiarlo (con cambiarFiltro)
+
     // init se ejecuta una sola vez, al crear el ViewModel
     init {
         partidos.addAll(CargadorDatos.cargarPartidos(app))
+    }
+
+    fun cambiarFiltro(nuevo: String) {
+        filtro = nuevo
+    }
+
+    // Partidos jugados que cumplen el filtro elegido
+    //  - Acertados: te han dado algún punto
+    //  - Fallados: te han dado 0 puntos
+    fun partidosFiltrados(): List<Partido> {
+        return when (filtro) {
+            "Acertados" -> partidosJugados().filter { it.calcularPuntos() > 0 }
+            "Fallados" -> partidosJugados().filter { it.calcularPuntos() == 0 }
+            else -> partidosJugados()
+        }
     }
 
     // EDITAR: cambia los goles del pronóstico de un partido

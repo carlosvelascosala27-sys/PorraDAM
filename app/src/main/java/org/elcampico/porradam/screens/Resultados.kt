@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
@@ -32,11 +33,20 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import org.elcampico.porradam.R
+import org.elcampico.porradam.data.model.Partido
 import org.elcampico.porradam.ui.componentes.FilaEquipo
+import org.elcampico.porradam.ui.componentes.idEscudo
+import org.elcampico.porradam.viewmodel.JornadaViewModel
 
 @Composable
-fun Resultados(modifier: Modifier = Modifier) {
+fun Resultados(
+    modifier: Modifier = Modifier,
+    // Es el MISMO ViewModel que usa Jornada: si cambias un pronóstico allí,
+    // aquí se recalculan los puntos
+    viewModel: JornadaViewModel = viewModel()
+) {
     Box(modifier.fillMaxSize()) {
         // Capa 1: la foto de la pelota, ocupando toda la pantalla
         Image(
@@ -62,12 +72,11 @@ fun Resultados(modifier: Modifier = Modifier) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item { CabeceraResultados() }
-            item { ResultadoCard("Atlético Madrid", R.drawable.escudo_atletico_madrid, "2", "Real Madrid", R.drawable.escudo_real_madrid, "1", "Tu porra: 2 - 1", "+8") }
-            item { ResultadoCard("FC Barcelona", R.drawable.escudo_barcelona, "3", "Villarreal CF", R.drawable.escudo_villarreal, "0", "Tu porra: 2 - 0", "+4") }
-            item { ResultadoCard("Sevilla FC", R.drawable.escudo_sevilla, "1", "Real Sociedad", R.drawable.escudo_real_sociedad, "1", "Tu porra: 1 - 0", "+2") }
-            item { ResultadoCard("Real Betis", R.drawable.escudo_betis, "2", "Valencia CF", R.drawable.escudo_valencia, "1", "Tu porra: 1 - 1", "+2") }
-            item { ResultadoCard("Athletic Club", R.drawable.escudo_athletic, "1", "Celta de Vigo", R.drawable.escudo_celta, "0", "Tu porra: 1 - 0", "+8") }
-            item { TotalJornada() }
+            // Una tarjeta por cada partido jugado
+            items(viewModel.partidosJugados(), key = { it.id }) { partido ->
+                ResultadoCard(partido)
+            }
+            item { TotalJornada(viewModel.totalPuntos()) }
         }
     }
 }
@@ -102,16 +111,14 @@ private fun CabeceraResultados() {
 
 // Tarjeta de un partido ya jugado, con las esquinas más redondeadas
 @Composable
-private fun ResultadoCard(
-    local: String,
-    escudoLocal: Int,
-    golesLocal: String,
-    visitante: String,
-    escudoVisitante: Int,
-    golesVisitante: String,
-    porra: String,
-    puntos: String
-) {
+private fun ResultadoCard(partido: Partido) {
+    // "!!" = estamos seguros de que no es null, porque solo pintamos partidos jugados
+    val resultado = partido.resultado!!
+    val pronostico = partido.pronostico
+    val puntos = partido.calcularPuntos()
+    // Verde si sacas puntos, rojo si sacas 0
+    val colorPuntos = if (puntos > 0) Color(0xFF2E7D32) else Color(0xFFC62828)
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
@@ -120,16 +127,16 @@ private fun ResultadoCard(
         Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    FilaEquipo(local, escudoLocal, Modifier.weight(1f))
-                    Text(golesLocal, fontWeight = FontWeight.Bold)
+                    FilaEquipo(partido.local.nombre, idEscudo(partido.local.escudo), Modifier.weight(1f))
+                    Text(resultado.local.toString(), fontWeight = FontWeight.Bold)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    FilaEquipo(visitante, escudoVisitante, Modifier.weight(1f))
-                    Text(golesVisitante, fontWeight = FontWeight.Bold)
+                    FilaEquipo(partido.visitante.nombre, idEscudo(partido.visitante.escudo), Modifier.weight(1f))
+                    Text(resultado.visitante.toString(), fontWeight = FontWeight.Bold)
                 }
                 // Etiqueta verde con mi pronóstico
                 Text(
-                    porra,
+                    "Tu porra: ${pronostico.local} - ${pronostico.visitante}",
                     color = Color(0xFF2E7D32),
                     style = MaterialTheme.typography.labelSmall,
                     modifier = Modifier
@@ -142,17 +149,17 @@ private fun ResultadoCard(
             Box(
                 Modifier
                     .size(48.dp)
-                    .background(Color(0x1F2E7D32), RoundedCornerShape(14.dp)),
+                    .background(colorPuntos.copy(alpha = 0.12f), RoundedCornerShape(14.dp)),
                 contentAlignment = Alignment.Center
             ) {
-                Text(puntos, color = Color(0xFF2E7D32), fontWeight = FontWeight.Bold)
+                Text("+$puntos", color = colorPuntos, fontWeight = FontWeight.Bold)
             }
         }
     }
 }
 
 @Composable
-private fun TotalJornada() {
+private fun TotalJornada(total: Int) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
@@ -162,7 +169,7 @@ private fun TotalJornada() {
             Icon(Icons.Default.Star, contentDescription = null, tint = Color(0xFFF9A825))
             Spacer(Modifier.width(8.dp))
             Text("Total jornada", Modifier.weight(1f))
-            Text("+24 pts", color = Color(0xFF2E7D32), fontWeight = FontWeight.Bold,
+            Text("+$total pts",color = Color(0xFF2E7D32), fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.titleMedium)
         }
     }

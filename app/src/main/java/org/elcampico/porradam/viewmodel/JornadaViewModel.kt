@@ -31,6 +31,16 @@ class JornadaViewModel(app: Application) : AndroidViewModel(app) {
         partidos[posicion] = partido.copy(pronostico = Marcador(golesLocal, golesVisitante))
     }
 
+    // Partidos que ya tienen resultado (los que salen en la pantalla Resultados)
+    fun partidosJugados(): List<Partido> {
+        return partidos.filter { it.resultado != null }
+    }
+
+    // Suma los puntos de todos los partidos jugados
+    fun totalPuntos(): Int {
+        return partidosJugados().sumOf { it.calcularPuntos() }
+    }
+
     // BORRAR: deja el pronóstico de un partido otra vez en 0 - 0
     fun borrarPronostico(id: Int) {
         editarPronostico(id, 0, 0)

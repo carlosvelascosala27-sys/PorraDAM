@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
@@ -33,11 +34,17 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import org.elcampico.porradam.R
 import org.elcampico.porradam.ui.componentes.PartidoCard
+import org.elcampico.porradam.viewmodel.JornadaViewModel
 
 @Composable
-fun Jornada(alias: String, modifier: Modifier = Modifier) {
+fun Jornada(
+    alias: String,
+    modifier: Modifier = Modifier,
+    viewModel: JornadaViewModel = viewModel()  // viewModel() lo crea la primera vez y luego lo reutiliza
+) {
     Box(modifier.fillMaxSize()) {
         // Capa 1: la foto de la pelota, ocupando toda la pantalla
         Image(
@@ -77,17 +84,22 @@ fun Jornada(alias: String, modifier: Modifier = Modifier) {
                 }
             }
 
-            // Los 5 partidos
+            // Los partidos salen del ViewModel (que los leyó del JSON).
+            // items() crea una tarjeta por cada partido de la lista.
             LazyColumn(
                 modifier = Modifier.weight(1f),
                 contentPadding = PaddingValues(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                item { PartidoCard("Atlético Madrid", R.drawable.escudo_atletico_madrid, "2", "Real Madrid", R.drawable.escudo_real_madrid, "1") }
-                item { PartidoCard("FC Barcelona", R.drawable.escudo_barcelona, "3", "Villarreal CF", R.drawable.escudo_villarreal, "0") }
-                item { PartidoCard("Sevilla FC", R.drawable.escudo_sevilla, "1", "Real Sociedad", R.drawable.escudo_real_sociedad, "1") }
-                item { PartidoCard("Real Betis", R.drawable.escudo_betis, "2", "Valencia CF", R.drawable.escudo_valencia, "1") }
-                item { PartidoCard("Athletic Club", R.drawable.escudo_athletic, "1", "Celta de Vigo", R.drawable.escudo_celta, "0") }
+                items(viewModel.partidos, key = { it.id }) { partido ->
+                    PartidoCard(
+                        partido = partido,
+                        onEditar = { golesLocal, golesVisitante ->
+                            viewModel.editarPronostico(partido.id, golesLocal, golesVisitante)
+                        },
+                        onBorrar = { viewModel.borrarPronostico(partido.id) }
+                    )
+                }
             }
 
             // onClick vacío: Compose obliga a ponerlo, pero no hace nada

@@ -1,8 +1,10 @@
 package org.elcampico.porradam.ui.componentes
 
+import android.annotation.SuppressLint
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,12 +15,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,12 +29,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import org.elcampico.porradam.R
+import org.elcampico.porradam.data.model.Equipo
+import org.elcampico.porradam.data.model.Marcador
+import org.elcampico.porradam.data.model.Partido
 import org.elcampico.porradam.ui.theme.PorraDAMTheme
+
+// En el JSON el escudo viene como texto ("escudo_betis").
+// Esta función busca en res/drawable la imagen con ese nombre y devuelve su número (R.drawable...)
+@SuppressLint("DiscouragedApi")
+@Composable
+fun idEscudo(nombre: String): Int {
+    val context = LocalContext.current
+    return context.resources.getIdentifier(nombre, "drawable", context.packageName)
+}
 
 // Escudo del equipo (imagen de res/drawable)
 @Composable
@@ -56,48 +71,60 @@ fun FilaEquipo(nombre: String,
     }
 }
 
-// Recuadro "2 ▾". Solo es dibujo, no se puede pulsar
+// Recuadro con los goles + flecha abajo (-1) y flecha arriba (+1)
 @Composable
-fun SelectorGoles(goles: String) {
-    Row(
-        modifier = Modifier
-            .border(1.dp, Color(0xFFDDDDDD), RoundedCornerShape(8.dp))
-            .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(goles, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-        Icon(Icons.Default.ArrowDropDown, contentDescription = null, tint = Color.Gray)
+fun SelectorGoles(goles: Int, onCambiar: (Int) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            Icons.Default.KeyboardArrowDown, contentDescription = "Quitar gol", tint = Color.Gray,
+            modifier = Modifier.size(32.dp).clickable { onCambiar(goles - 1) }
+        )
+        Text(
+            goles.toString(),
+            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier
+                .border(1.dp, Color(0xFFDDDDDD), RoundedCornerShape(8.dp))
+                .padding(horizontal = 12.dp, vertical = 4.dp)
+        )
+        Icon(
+            Icons.Default.KeyboardArrowUp, contentDescription = "Sumar gol", tint = Color.Gray,
+            modifier = Modifier.size(32.dp).clickable { onCambiar(goles + 1) }
+        )
     }
 }
 
-// Tarjeta blanca de un partido de la pantalla Jornada
+// Tarjeta blanca de un partido de la pantalla Jornada.
+// Recibe el partido y "avisa" a la pantalla cuando se pulsa algo (onEditar / onBorrar)
 @Composable
 fun PartidoCard(
-    local: String,
-    escudoLocal: Int,
-    golesLocal: String,
-    visitante: String,
-    escudoVisitante: Int,
-    golesVisitante: String
+    partido: Partido,
+    onEditar: (golesLocal: Int, golesVisitante: Int) -> Unit,
+    onBorrar: () -> Unit
 ) {
+    val pronostico = partido.pronostico
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White)
     ) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                FilaEquipo(local, escudoLocal, Modifier.weight(1f))
-                SelectorGoles(golesLocal)
-                Spacer(Modifier.width(8.dp))
-                Icon(Icons.Default.KeyboardArrowUp, contentDescription = null, tint = Color.Gray)
+        Row(
+            Modifier.padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    FilaEquipo(partido.local.nombre, idEscudo(partido.local.escudo), Modifier.weight(1f))
+                    SelectorGoles(pronostico.local) { nuevo -> onEditar(nuevo, pronostico.visitante) }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    FilaEquipo(partido.visitante.nombre, idEscudo(partido.visitante.escudo), Modifier.weight(1f))
+                    SelectorGoles(pronostico.visitante) { nuevo -> onEditar(pronostico.local, nuevo) }
+                }
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                FilaEquipo(visitante, escudoVisitante, Modifier.weight(1f))
-                SelectorGoles(golesVisitante)
-                Spacer(Modifier.width(8.dp))
-                Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = Color.Gray)
+            // Papelera: borra el pronóstico (lo deja en 0 - 0)
+            IconButton(onClick = onBorrar) {
+                Icon(Icons.Default.Delete, contentDescription = "Borrar pronóstico", tint = Color(0xFFE57373))
             }
         }
     }
@@ -129,8 +156,14 @@ fun Cabecera(titulo: String,
 private fun PartidoCardPreview() {
     PorraDAMTheme {
         PartidoCard(
-            "Atlético Madrid", R.drawable.escudo_atletico_madrid, "2",
-            "Real Madrid", R.drawable.escudo_real_madrid, "1"
+            partido = Partido(
+                id = 1,
+                local = Equipo("Atlético Madrid", "escudo_atletico_madrid"),
+                visitante = Equipo("Real Madrid", "escudo_real_madrid"),
+                pronostico = Marcador(2, 1)
+            ),
+            onEditar = { _, _ -> },
+            onBorrar = { }
         )
     }
 }
